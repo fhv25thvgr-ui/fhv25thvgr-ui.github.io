@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tesla Yetkilendirme</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: #f4f5f7; color: #222; margin: 0; padding: 24px; }
+  .card { max-width: 640px; margin: 40px auto; background: #fff; border-radius: 12px; padding: 24px 28px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin-top: 0; }
+  .box { background: #f0f2f5; border: 1px solid #d0d4da; border-radius: 8px; padding: 14px; font-family: Menlo, Consolas, monospace; font-size: 15px; word-break: break-all; margin: 12px 0; user-select: all; }
+  button { background: #0a84a5; color: #fff; border: 0; border-radius: 8px; padding: 10px 18px; font-size: 16px; cursor: pointer; }
+  button:disabled { background: #aaa; cursor: default; }
+  .ok { color: #1a7f37; margin-left: 10px; }
+  .err { color: #b42318; }
+  .note { color: #555; font-size: 14px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Tesla Yetkilendirme</h1>
+  <div id="content"></div>
+  <p class="note">Bu kod kısa süre içinde geçerliliğini yitirir. Kopyaladıktan sonra hemen gönderin.</p>
+</div>
+<script>
+(function () {
+  var p = new URLSearchParams(window.location.search);
+  var code = p.get("code");
+  var state = p.get("state");
+  var error = p.get("error");
+  var errorDesc = p.get("error_description");
+  var el = document.getElementById("content");
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  if (error) {
+    el.innerHTML = '<p class="err"><strong>Yetkilendirme tamamlanamadı.</strong></p>' +
+      '<div class="box">error: ' + esc(error) + (errorDesc ? '\n' + esc(errorDesc) : '') + '</div>' +
+      '<p>Lütfen bu sayfanın adresini kopyalayıp <strong>Ulaştırma Bakanı</strong>’na gönderin.</p>';
+    return;
+  }
+
+  if (!code) {
+    el.innerHTML = '<p>Bu sayfada bir yetkilendirme kodu bulunamadı.</p>' +
+      '<p>Lütfen Tesla girişini size iletilen yetkilendirme bağlantısından başlatın.</p>';
+    return;
+  }
+
+  el.innerHTML =
+    '<p>Tesla hesabınızla yetkilendirme başarılı oldu. Aşağıdaki yetkilendirme kodunu kopyalayın:</p>' +
+    '<div class="box" id="code">' + esc(code) + '</div>' +
+    '<button id="copy" type="button">Kodu Kopyala</button><span class="ok" id="copied" hidden>Kopyalandı ✓</span>' +
+    (state ? '<p class="note">state: <code>' + esc(state) + '</code></p>' : '') +
+    '<p>Kopyaladığınız kodu (ya da bu sayfanın adresinin tamamını) <strong>Ulaştırma Bakanı</strong>’na gönderin.</p>';
+
+  var btn = document.getElementById("copy");
+  var done = document.getElementById("copied");
+  function showDone() { done.hidden = false; }
+  function fallback() {
+    var ta = document.createElement("textarea");
+    ta.value = code;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showDone(); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  btn.addEventListener("click", function () {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(code).then(showDone, fallback);
+    } else {
+      fallback();
+    }
+  });
+})();
+</script>
+</body>
+</html>
